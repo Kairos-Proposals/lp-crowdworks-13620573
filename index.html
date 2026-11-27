@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4サイトの記憶を、消さないために ― Kairosからのご提案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700;900&family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0F1F3D;
+    --navy-deep:#091326;
+    --slate:#3A4A63;
+    --green:#2E8B6B;
+    --cream:#F7F5F2;
+    --warmgray:#E8E6E1;
+    --gold:#C9A24B;
+    --text-dark:#1C2432;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'Noto Sans JP',sans-serif;
+    color:var(--text-dark);
+    background:var(--cream);
+    line-height:1.85;
+    font-weight:400;
+    overflow-x:hidden;
+  }
+  h1,h2,h3{
+    font-family:'Zen Old Mincho',serif;
+    font-weight:700;
+    letter-spacing:.03em;
+  }
+  .mono{
+    font-family:'JetBrains Mono',monospace;
+  }
+  a{color:inherit;text-decoration:none;}
+  .wrap{
+    max-width:1080px;
+    margin:0 auto;
+    padding:0 24px;
+  }
+
+  /* ===== HERO ===== */
+  .hero{
+    position:relative;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 80% 15%, rgba(201,162,75,0.10), transparent 45%),
+      radial-gradient(circle at 10% 90%, rgba(46,139,107,0.12), transparent 50%),
+      linear-gradient(180deg,var(--navy-deep),var(--navy) 55%, var(--navy));
+    color:var(--warmgray);
+    display:flex;
+    align-items:center;
+    padding:100px 0 60px;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-image:
+      linear-gradient(rgba(247,245,242,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(247,245,242,0.04) 1px, transparent 1px);
+    background-size:42px 42px;
+    pointer-events:none;
+    mask-image:radial-gradient(ellipse at center, black 30%, transparent 75%);
+  }
+  .hero-inner{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    gap:34px;
+    width:100%;
+  }
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.72rem;
+    letter-spacing:.22em;
+    color:var(--gold);
+    border:1px solid rgba(201,162,75,0.5);
+    padding:8px 18px;
+    border-radius:999px;
+    background:rgba(201,162,75,0.06);
+  }
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);}
+
+  .dial{
+    width:200px;height:200px;
+    border-radius:50%;
+    position:relative;
+    background:
+      repeating-conic-gradient(rgba(201,162,75,0.9) 0deg 1.1deg, transparent 1.1deg 9deg);
+    box-shadow:
+      0 0 0 1px rgba(247,245,242,0.08),
+      0 0 60px rgba(201,162,75,0.08),
+      inset 0 0 40px rgba(0,0,0,0.6);
+  }
+  .dial::before{
+    content:"";
+    position:absolute;
+    inset:22px;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #22304d, var(--navy-deep));
+    box-shadow:inset 0 0 20px rgba(0,0,0,0.7), 0 0 0 1px rgba(201,162,75,0.3);
+  }
+  .dial::after{
+    content:"🔒";
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:2.1rem;
+    filter:drop-shadow(0 0 10px rgba(201,162,75,0.4));
+  }
+
+  .hero h1{
+    font-size:clamp(1.9rem, 4.4vw, 3.1rem);
+    color:var(--cream);
+    max-width:14ch;
+    line-height:1.5;
+  }
+  .hero h1 em{
+    font-style:normal;
+    color:var(--gold);
+  }
+  .hero p.lead{
+    max-width:46ch;
+    color:#C7CEDB;
+    font-size:1rem;
+    font-weight:300;
+  }
+  .site-list-mini{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:10px;
+    margin-top:6px;
+  }
+  .site-list-mini span{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.74rem;
+    padding:6px 12px;
+    border:1px solid rgba(247,245,242,0.18);
+    border-radius:6px;
+    color:#AEB8CA;
+  }
+  .scroll-cue{
+    position:absolute;
+    bottom:28px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:.68rem;
+    letter-spacing:.3em;
+    color:rgba(247,245,242,0.4);
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  /* ===== SECTION GENERIC ===== */
+  section{
+    padding:100px 0;
+    position:relative;
+  }
+  .section-tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.72rem;
+    letter-spacing:.25em;
+    color:var(--green);
+    display:block;
+    margin-bottom:14px;
+  }
+  .section-title{
+    font-size:clamp(1.5rem,3vw,2.1rem);
+    color:var(--navy);
+    margin-bottom:20px;
+    max-width:20ch;
+  }
+  .section-desc{
+    max-width:62ch;
+    color:var(--slate);
+    font-weight:300;
+    margin-bottom:50px;
+  }
+
+  /* ===== UNDERSTANDING ===== */
+  .understand{
+    background:var(--cream);
+  }
+  .site-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:20px;
+  }
+  .site-card{
+    background:linear-gradient(145deg,#152544,var(--navy-deep));
+    color:var(--warmgray);
+    border-radius:10px;
+    padding:26px 24px;
+    position:relative;
+    overflow:hidden;
+    border:1px solid rgba(201,162,75,0.2);
+  }
+  .site-card::after{
+    content:"";
+    position:absolute;
+    top:-40%;right:-20%;
+    width:160px;height:160px;
+    background:radial-gradient(circle, rgba(201,162,75,0.15), transparent 70%);
+  }
+  .site-card .tag{
+    display:inline-block;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.65rem;
+    letter-spacing:.1em;
+    padding:4px 10px;
+    border-radius:4px;
+    margin-bottom:14px;
+  }
+  .tag.wp{background:rgba(46,139,107,0.2);color:#7FD9B6;border:1px solid rgba(46,139,107,0.5);}
+  .tag.static{background:rgba(201,162,75,0.18);color:var(--gold);border:1px solid rgba(201,162,75,0.5);}
+  .site-card .url{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.9rem;
+    word-break:break-all;
+    color:var(--cream);
+    display:block;
+    margin-bottom:8px;
+  }
+  .site-card .note{
+    font-size:.82rem;
+    color:#9FAAC0;
+    font-weight:300;
+  }
+  .voice-box{
+    margin-top:50px;
+    background:var(--warmgray);
+    border-left:4px solid var(--green);
+    padding:28px 30px;
+    border-radius:4px;
+    color:var(--navy);
+    font-weight:500;
+    font-size:1rem;
+  }
+  .voice-box span.small{
+    display:block;
+    margin-top:10px;
+    font-size:.78rem;
+    font-weight:300;
+    color:var(--slate);
+  }
+
+  /* ===== VALUE ===== */
+  .value{
+    background:
+      linear-gradient(180deg, var(--warmgray), var(--cream));
+  }
+  .value-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:24px;
+  }
+  .value-card{
+    background:#fff;
+    border-radius:12px;
+    padding:34px 26px;
+    box-shadow:0 10px 30px rgba(15,31,61,0.06);
+    border-top:3px solid var(--navy);
+    position:relative;
+  }
+  .value-card .num{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.75rem;
+    color:var(--gold);
+    letter-spacing:.2em;
+    display:block;
+    margin-bottom:14px;
+  }
+  .value-card .icon{
+    font-size:1.8rem;
+    margin-bottom:14px;
+    display:block;
+  }
+  .value-card h3{
+    font-size:1.05rem;
+    color:var(--navy);
+    margin-bottom:12px;
+  }
+  .value-card p{
+    font-size:.88rem;
+    color:var(--slate);
+    font-weight:300;
+  }
+  .value-card.wide{
+    grid-column:span 1;
+  }
+
+  /* ===== PROCESS ===== */
+  .process{
+    background:var(--navy-deep);
+    color:var(--warmgray);
+  }
+  .process .section-title{color:var(--cream);}
+  .process .section-desc{color:#AEB8CA;}
+  .timeline{
+    position:relative;
+    margin-top:40px;
+  }
+  .timeline::before{
+    content:"";
+    position:absolute;
+    left:21px;
+    top:10px;
+    bottom:10px;
+    width:1px;
+    background:linear-gradient(180deg, var(--gold), rgba(201,162,75,0.1));
+  }
+  .step{
+    position:relative;
+    padding-left:64px;
+    margin-bottom:40px;
+  }
+  .step:last-child{margin-bottom:0;}
+  .step::before{
+    content:attr(data-n);
+    position:absolute;
+    left:0;top:0;
+    width:44px;height:44px;
+    border-radius:50%;
+    background:var(--navy);
+    border:1px solid var(--gold);
+    color:var(--gold);
+    font-family:'JetBrains Mono',monospace;
+    font-size:.85rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .step h3{
+    font-size:1.05rem;
+    color:var(--cream);
+    margin-bottom:8px;
+  }
+  .step p{
+    font-size:.88rem;
+    color:#9FAAC0;
+    font-weight:300;
+    max-width:60ch;
+  }
+  .step .dur{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.72rem;
+    color:var(--green);
+    margin-left:10px;
+  }
+
+  /* ===== CLOSING ===== */
+  .closing{
+    background:
+      radial-gradient(circle at 20% 20%, rgba(201,162,75,0.12), transparent 50%),
+      linear-gradient(135deg, var(--navy), var(--navy-deep));
+    color:var(--cream);
+    text-align:center;
+    padding:120px 0;
+  }
+  .closing h2{
+    font-size:clamp(1.6rem,3.6vw,2.4rem);
+    margin-bottom:22px;
+  }
+  .closing p{
+    max-width:50ch;
+    margin:0 auto 40px;
+    color:#C7CEDB;
+    font-weight:300;
+  }
+  .cta-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:12px;
+    background:var(--gold);
+    color:var(--navy-deep);
+    padding:18px 42px;
+    border-radius:999px;
+    font-weight:700;
+    font-size:1rem;
+    letter-spacing:.05em;
+    transition:transform .25s ease, box-shadow .25s ease;
+    box-shadow:0 10px 30px rgba(201,162,75,0.25);
+  }
+  .cta-btn:hover{
+    transform:translateY(-3px);
+    box-shadow:0 14px 40px rgba(201,162,75,0.35);
+  }
+  .footer-note{
+    margin-top:60px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.72rem;
+    letter-spacing:.15em;
+    color:rgba(247,245,242,0.4);
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width:820px){
+    .value-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:600px){
+    section{padding:70px 0;}
+    .site-grid{grid-template-columns:1fr;}
+    .value-grid{grid-template-columns:1fr;}
+    .hero{padding-top:80px;}
+    .dial{width:150px;height:150px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap hero-inner">
+    <span class="badge">PROPOSAL FROM KAIROS</span>
+    <div class="dial"></div>
+    <h1>サーバーを閉じても、<br><em>御社の歴史</em>は消えない。</h1>
+    <p class="lead">
+      4つのホームページ――それぞれの開発の積み重ねを、いつでも元通りに復元できる「確かな記録」として残します。
+    </p>
+    <div class="site-list-mini">
+      <span>wow-net.jp</span>
+      <span>kfs-web.jp</span>
+      <span>valueinnovation.biz (WP)</span>
+      <span>workdynamics.jp (WP)</span>
+    </div>
+  </div>
+  <div class="scroll-cue">S C R O L L</div>
+</section>
+
+<!-- ================= UNDERSTANDING ================= -->
+<section class="understand">
+  <div class="wrap">
+    <span class="section-tag">01 / UNDERSTANDING</span>
+    <h2 class="section-title">ご相談内容、しっかり拝見しました。</h2>
+    <p class="section-desc">
+      さくらインターネットのレンタルサーバーに同居する4サイト。うち2つはWordPressで、ファイルだけでなくデータベースも一体で保全する必要があります。「バックアップを取って終わり」ではなく、<strong>サーバー契約を解除したあとに、もう一度アップロードすれば元通りに動く</strong>——この一点が本質的な条件だと理解しています。
+    </p>
+
+    <div class="site-grid">
+      <div class="site-card">
+        <span class="tag static">STATIC SITE</span>
+        <span class="url">wow-net.jp</span>
+        <span class="note">HTML一式＋関連アセットのフルコピーを取得</span>
+      </div>
+      <div class="site-card">
+        <span class="tag static">STATIC SITE</span>
+        <span class="url">kfs-web.jp</span>
+        <span class="note">同上。サーバー固有設定（.htaccess等）も記録</span>
+      </div>
+      <div class="site-card">
+        <span class="tag wp">WORDPRESS</span>
+        <span class="url">valueinnovation.biz</span>
+        <span class="note">wp-content＋DBダンプ＋wp-config情報を一体管理</span>
+      </div>
+      <div class="site-card">
+        <span class="tag wp">WORDPRESS</span>
+        <span class="url">workdynamics.jp</span>
+        <span class="note">同上。プラグイン・テーマの依存関係も確認</span>
+      </div>
+    </div>
+
+    <div class="voice-box">
+      「取得して終わり」ではなく「復元できて初めて完了」。<br>
+      私たちはその前提で、バックアップのその先まで責任を持ちます。
+      <span class="small">— Kairos チームからのコメント</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= VALUE ================= -->
+<section class="value">
+  <div class="wrap">
+    <span class="section-tag">02 / WHAT WE PROVIDE</span>
+    <h2 class="section-title">Kairosがご提供できること</h2>
+    <p class="section-desc">
+      単純なファイルコピーでは終わらせません。「再アップロードで本当に復活するか」を検証した上で納品します。
+    </p>
+
+    <div class="value-grid">
+      <div class="value-card">
+        <span class="num">01</span>
+        <span class="icon">💾</span>
+        <h3>完全バックアップ取得</h3>
+        <p>4サイト全てのファイル一式を取得。WordPress2サイトはデータベース（wp_options含む全テーブル）もダンプし、ファイルと紐づけて保管します。</p>
+      </div>
+      <div class="value-card">
+        <span class="num">02</span>
+        <span class="icon">🔁</span>
+        <h3>復元テストによる動作保証</h3>
+        <p>取得したデータを検証用環境に実際にアップロードし、ブラウザ表示・管理画面ログインまで確認。「戻せる」ことを確認してから納品します。</p>
+      </div>
+      <div class="value-card">
+        <span class="num">03</span>
+        <span class="icon">🗂️</span>
+        <h3>さくら特有の設定も記録</h3>
+        <p>.htaccess、PHPバージョン、メール設定、独自ドメインの紐付けなど、さくらインターネット固有の設定項目を一覧化してお渡しします。</p>
+      </div>
+      <div class="value-card">
+        <span class="num">04</span>
+        <span class="icon">📘</span>
+        <h3>誰でも復元できる手順書</h3>
+        <p>「いつか別の担当者が見ても迷わない」ことを基準に、再アップロード〜DB復元までの手順を図解付きドキュメントとしてまとめます。</p>
+      </div>
+      <div class="value-card">
+        <span class="num">05</span>
+        <span class="icon">🧰</span>
+        <h3>クローズ作業の伴走</h3>
+        <p>バックアップ完了後、実際にサーバー契約を解除される際のご相談・最終確認作業もあわせてサポート可能です。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PROCESS ================= -->
+<section class="process">
+  <div class="wrap">
+    <span class="section-tag" style="color:var(--gold);">03 / HOW WE WORK</span>
+    <h2 class="section-title">進め方のイメージ</h2>
+    <p class="section-desc">最短距離で、かつ確実に。目安のスケジュールです。</p>
+
+    <div class="timeline">
+      <div class="step" data-n="01">
+        <h3>ヒアリング・アクセス情報確認 <span class="dur">Day 1-2</span></h3>
+        <p>さくらインターネットのサーバー管理パネル、FTP情報、WordPressの管理者権限など、必要な情報をご共有いただきます。</p>
+      </div>
+      <div class="step" data-n="02">
+        <h3>4サイトのバックアップ取得 <span class="dur">Day 3-5</span></h3>
+        <p>静的2サイトのファイル一式、WordPress2サイトのファイル＋データベースを順次取得・整理します。</p>
+      </div>
+      <div class="step" data-n="03">
+        <h3>検証環境での復元テスト <span class="dur">Day 6-7</span></h3>
+        <p>取得データを別環境に実際に復元し、表示崩れやエラーがないかを確認します。</p>
+      </div>
+      <div class="step" data-n="04">
+        <h3>復元マニュアル作成 <span class="dur">Day 8</span></h3>
+        <p>再アップロード手順、DBインポート手順を文書化し、納品物として整えます。</p>
+      </div>
+      <div class="step" data-n="05">
+        <h3>納品・最終確認 <span class="dur">Day 9-10</span></h3>
+        <p>バックアップ一式・手順書をお渡しし、内容のご確認とすり合わせを行って完了です。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CLOSING ================= -->
+<section class="closing">
+  <div class="wrap">
+    <span class="section-tag" style="color:var(--gold);justify-content:center;display:flex;">04 / NEXT STEP</span>
+    <h2>まずは、現状のサーバー構成を<br>一緒に確認させてください。</h2>
+    <p>
+      どんな情報が必要かも含めて、ゼロからご案内します。4つのホームページの記録を、安心できる形にしましょう。
+    </p>
+    <a href="#" class="cta-btn">💬 Kairosに相談する</a>
+    <div class="footer-note">KAIROS — WEB PRODUCTION &amp; SYSTEM DEVELOPMENT TEAM</div>
+  </div>
+</section>
+
+</body>
+</html>
